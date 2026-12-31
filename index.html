@@ -98,14 +98,15 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
   <div class="card"><h2><span class="num">1</span> Configuración del documento</h2>
     <label>Tipo de documento</label>
     <select id="docType"><option>Nota de venta</option><option>Factura proforma</option><option>Comprobante de Recepción de equipo</option><option>Proforma</option><option>Recibo simple</option><option>Nota de pedido</option><option>Comprobante interno</option><option>Vale</option><option>Cotización</option><option>Orden de compra</option><option>Ticket manual</option><option>Recibo por caja chica</option></select>
-    <div class="row3"><div><label>Folio N°</label><input id="folio" type="number" value="1"></div><div><label>Fecha</label><input id="date" type="date"></div><div><label>Hora del ticket</label><input id="time" type="time"></div></div>
-    <div class="row"><div><label>Código general del ticket (irrepetible)</label><input id="secs" type="hidden"><input id="ticketCode" readonly style="font-family:'Courier New',monospace;font-weight:700;letter-spacing:1px"></div><div><label>&nbsp;</label><button class="btn-light" id="newCodeBtn" type="button" style="width:100%;padding:9px">🎲 Generar código nuevo</button></div></div>
+    <div class="row3"><div><label>Num. Ticket (automático)</label><input id="folio" type="number" value="1" readonly style="background:#f1f5f9"></div><div><label>Fecha</label><input id="date" type="date"></div><div><label>Hora del ticket</label><input id="time" type="time"></div></div>
+    <div><label>Código general del ticket (irrepetible, automático)</label><input id="secs" type="hidden"><input id="ticketCode" readonly style="font-family:'Courier New',monospace;font-weight:700;letter-spacing:1px;background:#f1f5f9">
+    <p style="font-size:12px;color:var(--mut)">Lo genera el sistema al azar. Nadie lo escribe ni lo puede cambiar; al pasar al siguiente ticket se crea uno nuevo.</p></div>
     <div class="row"><div><label>País y moneda</label><select id="currency"><option value="$|PESOS">México ($)</option><option value="S/|SOLES">Perú (S/)</option><option value="$|PESOS">Colombia ($)</option><option value="$|PESOS">Chile ($)</option><option value="$|PESOS">Argentina ($)</option><option value="$|DÓLARES">Ecuador ($)</option><option value="Bs|BOLIVIANOS">Bolivia (Bs)</option><option value="₲|GUARANÍES">Paraguay (₲)</option><option value="$U|PESOS">Uruguay ($U)</option><option value="€|EUROS">España (€)</option></select></div>
     <div><label>Separador decimal</label><div class="seg"><button id="decDot" class="on">12.50</button><button id="decComma">12,50</button></div></div></div>
     <div class="row"><div><label>IVA %</label><input id="ivaRate" type="number" value="16" step="0.1"></div><div><label>Método de pago</label><select id="payMethod"><option>Efectivo</option><option>Seleccionar</option><option>Tarjeta</option><option>Transferencia</option><option>SPEI</option><option>Oxxo</option><option>Mercado Pago</option></select></div></div>
     <div class="row"><div><label>Régimen fiscal (opcional)</label><input id="emRegimen" placeholder="Ej. Persona Moral Régimen General de Ley"></div><div><label>Razón social (opcional, si va sale en el encabezado)</label><input id="emRazon" placeholder="Ej. Tiendas Tres B SA de CV"></div></div>
     <div class="row3"><div><label>Sucursal N°</label><input id="sucNum" placeholder="4083"></div><div><label>Nombre de la sucursal</label><input id="sucName" placeholder="TLCToledano2"></div><div><label>Dirección de la sucursal</label><input id="sucAddr" placeholder="Calle, número, colonia, ciudad, CP"></div></div>
-    <div class="row"><div><label>Caja (automática, editable)</label><input id="caja"></div><div><label>Vendedor (automático, editable)</label><input id="vendedor"></div></div>
+    <div class="row"><div><label>Caja (automática)</label><input id="caja" readonly style="background:#f1f5f9"></div><div><label>Vendedor (automático)</label><input id="vendedor" readonly style="background:#f1f5f9"></div></div>
     <div class="row3"><div><label>Descuento $</label><input id="descuento" type="number" min="0" step="0.01" value="0"></div><div><label>Efectivo recibido $</label><input id="efectivo" type="number" min="0" step="0.01" placeholder="0.00"></div><div><label>Otros pagos $</label><input id="otros" type="number" min="0" step="0.01" value="0"></div></div>
     <label>Texto del ahorro (opcional, sale bajo «AHORRASTE»)</label><input id="ahorroTxt" placeholder="Ej. Descuento Programa Gallo Ahorrador">
     <label class="check"><input type="checkbox" id="includeIva" checked> Incluir IVA (el precio ya lo trae incluido)</label>
@@ -181,7 +182,7 @@ function renderItems(){
   const d=document.createElement('div');d.className='item';
   d.innerHTML=`<button class="remove">Quitar</button>
    <label>Descripción</label><input list="savedListDl" value="${it.desc.replace(/"/g,'&quot;')}" placeholder="Descripción del producto o servicio">
-   <label>Código del producto (automático, editable)</label><input class="cod" value="${it.cod||''}" style="font-family:'Courier New',monospace">
+   <label>Código del producto (automático)</label><input class="cod" value="${it.cod||''}" readonly style="font-family:'Courier New',monospace;background:#f1f5f9">
    <div class="row3" style="margin-top:6px"><div><label>Cantidad</label><div class="qty"><button class="minus">−</button><input type="number" min="1" value="${it.qty}"><button class="plus">+</button></div></div>
    <div><label>Precio unitario</label><input type="number" min="0" step="0.01" value="${it.price}"></div>
    <div><label>Importe</label><input disabled value="${fmtN(it.qty*it.price)}"></div></div>
@@ -276,7 +277,6 @@ document.querySelectorAll('input,select,textarea').forEach(el=>el.addEventListen
 $('folio').addEventListener('input',()=>render(false));
 $('addItem').onclick=()=>{items.push({desc:'',qty:1,price:0,cod:genProdCode()});render()};
 $('nextFolioBtn').onclick=()=>{$('folio').value=(parseInt($('folio').value)||0)+1;$('ticketCode').value=genCode();$('time').value=nowTime();$('secs').value=rndSecs();$('caja').value=rndCaja();$('vendedor').value=rndVendedor();render(false);toast('Ahora estás en el folio '+pad($('folio').value))};
-$('newCodeBtn').onclick=()=>{$('ticketCode').value=genCode();render(false);toast('Código nuevo generado: '+$('ticketCode').value)};
 $('decDot').onclick=()=>{decimal='.';$('decDot').classList.add('on');$('decComma').classList.remove('on');render(false)};
 $('decComma').onclick=()=>{decimal=',';$('decComma').classList.add('on');$('decDot').classList.remove('on');render(false)};
 $('design').onchange=()=>render(false);$('codeFmt').onchange=()=>render(false);$('sizeSel').onchange=()=>render(false);
