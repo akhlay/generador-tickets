@@ -44,7 +44,7 @@ textarea{resize:vertical;min-height:64px}
 .ticket-inner{position:relative;z-index:1}
 .watermark{position:absolute;inset:0;z-index:0;display:flex;flex-direction:column;justify-content:space-around;align-items:center;pointer-events:none;overflow:hidden}
 .watermark span{font-family:'Courier New',monospace;font-weight:700;font-size:30px;letter-spacing:2px;color:#000;opacity:.06;transform:rotate(-28deg);white-space:nowrap;text-transform:uppercase}
-.t-code{margin-top:12px;text-align:center;border-top:1px dashed #111;padding-top:8px}
+.t-code{margin-top:10px;text-align:center}
 .t-code .code{font-size:16px;font-weight:700;letter-spacing:2px}
 .t-code .lbl{font-size:10px;letter-spacing:1px}
 .t-code .bars{margin-top:6px;display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -68,7 +68,6 @@ textarea{resize:vertical;min-height:64px}
 .ticket.v4 .t-name{font-size:18px;letter-spacing:1px}
 .ticket.v4 th{background:#111;color:#fff}
 .ticket.v4 .totals{border:1.5px solid #111;padding:8px}
-.ticket.v4 .t-code{border:1.5px solid #111;padding:8px 4px}
 .t-center{text-align:center}.t-name{font-size:20px;font-weight:800;text-transform:uppercase;line-height:1.2}
 .t-small{font-size:11px;color:#333;margin-top:2px}
 .t-doc{font-weight:800;font-size:15px;margin:12px 0 2px;letter-spacing:.5px}
@@ -195,10 +194,10 @@ function buildDl(){let dl=document.getElementById('savedListDl');if(!dl){dl=docu
 function fechaLarga(){const v=$('date').value;if(!v)return'';const f=new Date(v+'T12:00:00');return f.toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})}
 function horaFmt(){const v=$('time').value;if(!v)return'';let[h,m]=v.split(':').map(Number);const ap=h>=12?'p. m.':'a. m.';h=h%12||12;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' '+ap}
 const VTXT={
- v1:{totalLbl:'TOTAL',thanks:'¡GRACIAS POR SU COMPRA!',final1:'VUELVA PRONTO',final2:'Este ticket es su comprobante de compra. Consérvelo para cualquier aclaración.',codeLbl:'CÓDIGO GENERAL DEL TICKET',keep:'CONSERVE ESTE CÓDIGO PARA CUALQUIER ACLARACIÓN'},
- v2:{totalLbl:'TOTAL A PAGAR',thanks:'¡GRACIAS POR SU PREFERENCIA!',final1:'FUE UN PLACER ATENDERLE',final2:'Le esperamos de nuevo muy pronto. Su compra quedó registrada con el código siguiente:',codeLbl:'CÓDIGO ÚNICO DE SU TICKET',keep:'GUARDE ESTE CÓDIGO: ES LA LLAVE DE SU COMPRA'},
- v3:{totalLbl:'IMPORTE TOTAL',thanks:'GRACIAS.',final1:'',final2:'Ticket válido como comprobante de la operación.',codeLbl:'CÓDIGO',keep:'PRESÉNTELO SI NECESITA ACLARAR ALGO'},
- v4:{totalLbl:'TOTAL GENERAL',thanks:'AGRADECEMOS SU COMPRA',final1:'PARA ACLARACIONES, CAMBIOS O DEVOLUCIONES',final2:'Presente este ticket con su código general dentro de los 7 días naturales siguientes a la compra. Sin este código no será posible localizar la operación.',codeLbl:'CÓDIGO GENERAL DE VERIFICACIÓN',keep:'CÓDIGO IRREPETIBLE · VERIFÍQUELO AL RECIBIR SU TICKET'}
+ v1:{totalLbl:'TOTAL',thanks:'¡GRACIAS POR SU COMPRA!',final1:'VUELVA PRONTO',final2:'Este ticket es su comprobante de compra. Consérvelo para cualquier aclaración.'},
+ v2:{totalLbl:'TOTAL A PAGAR',thanks:'¡GRACIAS POR SU PREFERENCIA!',final1:'FUE UN PLACER ATENDERLE',final2:'Le esperamos de nuevo muy pronto. Le esperamos de nuevo muy pronto.'},
+ v3:{totalLbl:'IMPORTE TOTAL',thanks:'GRACIAS.',final1:'',final2:'Ticket válido como comprobante de la operación.'},
+ v4:{totalLbl:'TOTAL GENERAL',thanks:'AGRADECEMOS SU COMPRA',final1:'PARA ACLARACIONES, CAMBIOS O DEVOLUCIONES',final2:'Presente este ticket con su código general dentro de los 7 días naturales siguientes a la compra. Sin este código no será posible localizar la operación.'}
 };
 function genCode(){const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';const used=JSON.parse(localStorage.getItem('ta_used_codes')||'[]');let code='';
  do{code='';const arr=new Uint32Array(12);crypto.getRandomValues(arr);for(let i=0;i<12;i++)code+=chars[arr[i]%chars.length]}while(used.includes(code));
@@ -230,8 +229,7 @@ function render(reItems=true){
   <div class="thanks">${VTXT[ver].thanks}</div>
   ${VTXT[ver].final1?`<div class="t-center" style="font-weight:700;margin-top:4px">${VTXT[ver].final1}</div>`:''}
   <div class="son" style="text-align:center">${VTXT[ver].final2}</div>
-  <div class="t-code"><div class="lbl">${VTXT[ver].codeLbl}</div><div class="code">${$('ticketCode').value}</div>
-  <div class="bars" id="codeBars"></div><div class="lbl">${VTXT[ver].keep}</div></div>`;
+  <div class="t-code"><div class="bars" id="codeBars"></div></div>`;
  const wmName=esc($('emName').value||'MI NEGOCIO');
  const wm=`<div class="watermark">${`<span>${wmName}</span>`.repeat(6)}</div>`;
  $('ticket').className='ticket '+ver+($('sizeSel').value==='a4'?' a4':'')+(classic?' classic':'');
@@ -242,7 +240,7 @@ function render(reItems=true){
 }
 function drawCode(){const box=$('codeBars');if(!box)return;const code=$('ticketCode').value;const f=$('codeFmt').value;
  if(f==='bar'||f==='both'){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.id='barcodeSvg';box.appendChild(svg);
-  try{JsBarcode(svg,code,{format:'CODE128',displayValue:false,height:44,margin:0})}catch(e){}}
+  try{JsBarcode(svg,code,{format:'CODE128',displayValue:true,height:44,margin:0,font:'Courier New',fontSize:12})}catch(e){}}
  if(f==='qr'||f==='both'){const q=document.createElement('div');q.className='qrbox';box.appendChild(q);
   try{new QRCode(q,{text:code,width:92,height:92,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}}
 function persist(){const fields=['docType','folio','date','time','ticketCode','design','codeFmt','currency','ivaRate','payMethod','emName','emGiro','emRfc','emTel','emAddr','obs'];
