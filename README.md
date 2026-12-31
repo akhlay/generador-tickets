@@ -17,6 +17,8 @@ Funciones:
 - **4 versiones de ticket con lenguaje propio** (no solo cambia la forma): 1 Térmica clásica («Vuelva pronto», «Total»), 2 Premium («Gracias por su preferencia», «Total a pagar», «su código es la llave de su compra»), 3 Compacta (cierre breve, «Importe total») y 4 Detallada formal («Total general», política de aclaraciones/cambios con el código en 7 días)
 - **El código también va en código de barras (CODE128) y en QR**, a elegir: barras, QR o ambos; ambos leen el mismo código general
 - **Sin datos del cliente**: es ticket al público en general, solo salen los datos del negocio
+- **Formato de ticket real de tienda** (según ejemplo de ticket de cadena): razón social y régimen fiscal en el encabezado, línea de sucursal (número, nombre y dirección), «Num. Ticket / Caja / Vendedor», código de 13 dígitos automático por producto bajo su nombre, totales con flecha (SUB-TOTAL, DESCUENTO, TOTAL, IVA, EFECTIVO, OTROS, CAMBIO calculado solo), renglón «AHORRASTE $…» con texto del programa, y fecha-hora con segundos al final (AAAA-MM-DD HH:MM:SS)
+- **Aleatorios automáticos por ticket** (editables): caja (01–06), vendedor (número de 5 dígitos), segundos de la hora y código de cada producto; se regeneran al pasar al siguiente folio
 - **Dirección del local o tienda**: campo marcado como requerido en los datos del emisor y se imprime bajo el nombre del negocio
 - Imprimir, descargar PDF y copiar para WhatsApp
 - Sin registro; los datos viven solo en el navegador del usuario

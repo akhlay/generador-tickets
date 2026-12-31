@@ -99,10 +99,15 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
     <label>Tipo de documento</label>
     <select id="docType"><option>Nota de venta</option><option>Factura proforma</option><option>Comprobante de Recepción de equipo</option><option>Proforma</option><option>Recibo simple</option><option>Nota de pedido</option><option>Comprobante interno</option><option>Vale</option><option>Cotización</option><option>Orden de compra</option><option>Ticket manual</option><option>Recibo por caja chica</option></select>
     <div class="row3"><div><label>Folio N°</label><input id="folio" type="number" value="1"></div><div><label>Fecha</label><input id="date" type="date"></div><div><label>Hora del ticket</label><input id="time" type="time"></div></div>
-    <div class="row"><div><label>Código general del ticket (irrepetible)</label><input id="ticketCode" readonly style="font-family:'Courier New',monospace;font-weight:700;letter-spacing:1px"></div><div><label>&nbsp;</label><button class="btn-light" id="newCodeBtn" type="button" style="width:100%;padding:9px">🎲 Generar código nuevo</button></div></div>
+    <div class="row"><div><label>Código general del ticket (irrepetible)</label><input id="secs" type="hidden"><input id="ticketCode" readonly style="font-family:'Courier New',monospace;font-weight:700;letter-spacing:1px"></div><div><label>&nbsp;</label><button class="btn-light" id="newCodeBtn" type="button" style="width:100%;padding:9px">🎲 Generar código nuevo</button></div></div>
     <div class="row"><div><label>País y moneda</label><select id="currency"><option value="$|PESOS">México ($)</option><option value="S/|SOLES">Perú (S/)</option><option value="$|PESOS">Colombia ($)</option><option value="$|PESOS">Chile ($)</option><option value="$|PESOS">Argentina ($)</option><option value="$|DÓLARES">Ecuador ($)</option><option value="Bs|BOLIVIANOS">Bolivia (Bs)</option><option value="₲|GUARANÍES">Paraguay (₲)</option><option value="$U|PESOS">Uruguay ($U)</option><option value="€|EUROS">España (€)</option></select></div>
     <div><label>Separador decimal</label><div class="seg"><button id="decDot" class="on">12.50</button><button id="decComma">12,50</button></div></div></div>
     <div class="row"><div><label>IVA %</label><input id="ivaRate" type="number" value="16" step="0.1"></div><div><label>Método de pago</label><select id="payMethod"><option>Efectivo</option><option>Seleccionar</option><option>Tarjeta</option><option>Transferencia</option><option>SPEI</option><option>Oxxo</option><option>Mercado Pago</option></select></div></div>
+    <div class="row"><div><label>Régimen fiscal (opcional)</label><input id="emRegimen" placeholder="Ej. Persona Moral Régimen General de Ley"></div><div><label>Razón social (opcional, si va sale en el encabezado)</label><input id="emRazon" placeholder="Ej. Tiendas Tres B SA de CV"></div></div>
+    <div class="row3"><div><label>Sucursal N°</label><input id="sucNum" placeholder="4083"></div><div><label>Nombre de la sucursal</label><input id="sucName" placeholder="TLCToledano2"></div><div><label>Dirección de la sucursal</label><input id="sucAddr" placeholder="Calle, número, colonia, ciudad, CP"></div></div>
+    <div class="row"><div><label>Caja (automática, editable)</label><input id="caja"></div><div><label>Vendedor (automático, editable)</label><input id="vendedor"></div></div>
+    <div class="row3"><div><label>Descuento $</label><input id="descuento" type="number" min="0" step="0.01" value="0"></div><div><label>Efectivo recibido $</label><input id="efectivo" type="number" min="0" step="0.01" placeholder="0.00"></div><div><label>Otros pagos $</label><input id="otros" type="number" min="0" step="0.01" value="0"></div></div>
+    <label>Texto del ahorro (opcional, sale bajo «AHORRASTE»)</label><input id="ahorroTxt" placeholder="Ej. Descuento Programa Gallo Ahorrador">
     <label class="check"><input type="checkbox" id="includeIva" checked> Incluir IVA (el precio ya lo trae incluido)</label>
   </div>
 
@@ -166,26 +171,30 @@ function menores(n){if(n<21)return U[n];if(n<30)return n===20?'VEINTE':'VEINTI'+
 function cientos(n){if(n===100)return 'CIEN';let c=Math.floor(n/100),r=n%100;return (c?C[c]+' ':'')+(r?menores(r):'')}
 function letras(n){n=Math.floor(n);if(n===0)return 'CERO';let out='';let miles=Math.floor(n/1000000),mil=Math.floor(n%1000000/1000),resto=n%1000;
  if(miles)out+=(miles===1?'UN MILLÓN ':cientos(miles)+' MILLONES '); if(mil)out+=(mil===1?'MIL ':cientos(mil)+' MIL '); if(resto)out+=cientos(resto); return out.trim()}
-function totals(){let total=items.reduce((a,i)=>a+(i.qty*i.price||0),0);let rate=parseFloat($('ivaRate').value)||0;let sub,iva;
- if($('includeIva').checked){sub=total/(1+rate/100);iva=total-sub}else{sub=total;iva=0} return{total,sub,iva,rate}}
+function totals(){let bruto=items.reduce((a,i)=>a+(i.qty*i.price||0),0);let desc=Math.min(parseFloat($('descuento').value)||0,bruto);let total=bruto-desc;let rate=parseFloat($('ivaRate').value)||0;let iva;
+ if($('includeIva').checked){iva=total-(total/(1+rate/100))}else{iva=0}
+ let efec=parseFloat($('efectivo').value)||0,otros=parseFloat($('otros').value)||0;let cambio=Math.max(0,efec+otros-total);
+ return{total,bruto,desc,iva,rate,efec,otros,cambio}}
 function renderItems(){
  $('items').innerHTML='';
  items.forEach((it,idx)=>{
   const d=document.createElement('div');d.className='item';
   d.innerHTML=`<button class="remove">Quitar</button>
    <label>Descripción</label><input list="savedListDl" value="${it.desc.replace(/"/g,'&quot;')}" placeholder="Descripción del producto o servicio">
+   <label>Código del producto (automático, editable)</label><input class="cod" value="${it.cod||''}" style="font-family:'Courier New',monospace">
    <div class="row3" style="margin-top:6px"><div><label>Cantidad</label><div class="qty"><button class="minus">−</button><input type="number" min="1" value="${it.qty}"><button class="plus">+</button></div></div>
    <div><label>Precio unitario</label><input type="number" min="0" step="0.01" value="${it.price}"></div>
    <div><label>Importe</label><input disabled value="${fmtN(it.qty*it.price)}"></div></div>
    <button class="btn-light save-one" style="margin-top:8px;font-size:12px">💾 Guardar en Mis productos</button>`;
   const inputs=d.querySelectorAll('input');
-  inputs[0].addEventListener('input',e=>{it.desc=e.target.value;const f=saved.find(s=>s.desc.toLowerCase()===it.desc.toLowerCase());if(f&&!it.price)it.price=f.price;render()});
+  inputs[0].addEventListener('input',e=>{it.desc=e.target.value;const f=saved.find(s=>s.desc.toLowerCase()===it.desc.toLowerCase());if(f){if(!it.price)it.price=f.price;if(f.cod)it.cod=f.cod}render()});
   d.querySelector('.minus').onclick=()=>{if(it.qty>1)it.qty--;render()};
   d.querySelector('.plus').onclick=()=>{it.qty++;render()};
-  inputs[1].addEventListener('input',e=>{it.qty=parseFloat(e.target.value)||0;render(false)});
-  inputs[2].addEventListener('input',e=>{it.price=parseFloat(e.target.value)||0;render(false)});
+  inputs[1].addEventListener('input',e=>{it.cod=e.target.value;render(false)});
+  inputs[2].addEventListener('input',e=>{it.qty=parseFloat(e.target.value)||0;render(false)});
+  inputs[3].addEventListener('input',e=>{it.price=parseFloat(e.target.value)||0;render(false)});
   d.querySelector('.remove').onclick=()=>{items.splice(idx,1);render()};
-  d.querySelector('.save-one').onclick=()=>{if(!it.desc)return; saved=saved.filter(s=>s.desc!==it.desc);saved.push({desc:it.desc,price:it.price});localStorage.setItem('ta_saved',JSON.stringify(saved));buildDl();toast('Producto guardado')};
+  d.querySelector('.save-one').onclick=()=>{if(!it.desc)return; saved=saved.filter(s=>s.desc!==it.desc);saved.push({desc:it.desc,price:it.price,cod:it.cod});localStorage.setItem('ta_saved',JSON.stringify(saved));buildDl();toast('Producto guardado')};
   $('items').appendChild(d);
  });
  buildDl();
@@ -202,39 +211,54 @@ const VTXT={
 function genCode(){const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';const used=JSON.parse(localStorage.getItem('ta_used_codes')||'[]');let code='';
  do{code='';const arr=new Uint32Array(12);crypto.getRandomValues(arr);for(let i=0;i<12;i++)code+=chars[arr[i]%chars.length]}while(used.includes(code));
  used.push(code);localStorage.setItem('ta_used_codes',JSON.stringify(used));return code}
+function genProdCode(){let c='750';const a=new Uint32Array(10);crypto.getRandomValues(a);for(let i=0;i<10;i++)c+=a[i]%10;return c}
+function rndCaja(){return String(1+Math.floor(Math.random()*6)).padStart(2,'0')}
+function rndVendedor(){return String(10000+Math.floor(Math.random()*89999))}
+function rndSecs(){return String(Math.floor(Math.random()*60)).padStart(2,'0')}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}
 function render(reItems=true){
  if(reItems)renderItems();
- const t=totals();$('formTotal').textContent=fmt(t.total);$('folioLabel').textContent='Folio N° '+pad($('folio').value||0);
+ const t=totals();$('formTotal').textContent=fmt(t.total);items.forEach(i=>{if(!i.cod)i.cod=genProdCode()});$('folioLabel').textContent='Folio N° '+pad($('folio').value||0);
  if(!$('ticketCode').value)$('ticketCode').value=genCode();
  if(!VTXT[$('design').value])$('design').value='v2';
  const ver=$('design').value; const classic=ver==='v1';
- const rows=items.map(i=>`<tr><td class="t-mono">${i.qty}</td><td>${i.desc||''}</td><td class="r t-mono">${fmtN(i.price)}</td><td class="r t-mono">${fmtN(i.qty*i.price)}</td></tr>`).join('');
- const head=`<div class="t-center"><div class="t-name" contenteditable>${$('emName').value||'MI NEGOCIO'}</div>
+ const rows=items.map((i,n)=>`<tr><td class="t-mono">${n+1}</td><td>${i.desc||''}<br><span style="font-size:10px">${i.cod||''}</span></td><td class="t-mono">${i.qty}</td><td class="r t-mono">$${fmtN(i.price)}</td><td class="r t-mono">$${fmtN(i.qty*i.price)}</td></tr>`).join('');
+ const head=`<div class="t-center"><div class="t-name" contenteditable>${$('emRazon').value||$('emName').value||'MI NEGOCIO'}</div>
   ${$('emGiro').value?`<div class="t-small" contenteditable>${$('emGiro').value}</div>`:''}
   ${$('emAddr').value?`<div class="t-small" contenteditable>${$('emAddr').value}</div>`:''}
   ${$('emTel').value?`<div class="t-small">Tel.: ${$('emTel').value}</div>`:''}
-  ${$('emRfc').value?`<div class="t-small">RFC: ${$('emRfc').value}</div>`:''}</div>
+  ${$('emRfc').value?`<div class="t-small">RFC ${$('emRfc').value}</div>`:''}
+  ${$('emRegimen').value?`<div class="t-small" contenteditable>${$('emRegimen').value}</div>`:''}</div>
+  <div class="sep" style="border-top:1.5px dashed #111;margin:8px 0"></div>
+  ${($('sucNum').value||$('sucName').value||$('sucAddr').value)?`<div style="font-size:11px">Sucursal: ${$('sucNum').value} ${$('sucName').value}${$('sucAddr').value?', '+$('sucAddr').value:''}</div>`:''}
+  <div style="font-size:11px;margin-top:4px">Num. Ticket: ${$('folio').value||0}&nbsp; Caja:${$('caja').value||''}&nbsp; Vendedor: ${$('vendedor').value||''}</div>
   ${classic?'<div class="sep"></div>':'<hr style="margin:10px 0">'}
   <div class="t-center"><div class="t-doc" contenteditable>${$('docType').value.toUpperCase()}</div>
   <div class="t-mono">Folio N°${pad($('folio').value||0)}</div>
   <div class="t-mono">FECHA: ${fechaLarga()}</div>
   <div class="t-mono">HORA: ${horaFmt()}</div>
   <div class="t-mono">PAGO: ${$('payMethod').value}</div></div>`;
- const foot=`<div class="totals"><div><span>SUBTOTAL</span><span>${fmtN(t.sub)}</span></div>
-  ${$('includeIva').checked?`<div><span>IVA (${t.rate}%)</span><span>${fmtN(t.iva)}</span></div>`:''}
-  <div class="grand"><span>${VTXT[ver].totalLbl}</span><span>${fmtN(t.total)}</span></div></div>
+ const foot=`<div class="totals">
+  <div><span>SUB-TOTAL</span><span>--------&gt;</span><span>$${fmtN(t.bruto)}</span></div>
+  ${t.desc?`<div><span>DESCUENTO*</span><span>--------&gt;</span><span>- $${fmtN(t.desc)}</span></div>`:''}
+  <div class="grand"><span>${VTXT[ver].totalLbl}</span><span>--------&gt;</span><span>$${fmtN(t.total)}</span></div>
+  ${$('includeIva').checked?`<div><span>IVA</span><span>--------&gt;</span><span>$${fmtN(t.iva)}</span></div>`:''}
+  ${(t.efec||t.otros)?`<div><span>EFECTIVO</span><span>--------&gt;</span><span>$${fmtN(t.efec)}</span></div>
+  <div><span>OTROS</span><span>--------&gt;</span><span>$${fmtN(t.otros)}</span></div>
+  <div><span>CAMBIO</span><span>--------&gt;</span><span>$${fmtN(t.cambio)}</span></div>`:''}</div>
   <div class="son">SON: (${letras(t.total)} ${curName()} ${String(Math.round((t.total%1)*100)).padStart(2,'0')}/100 M.N.)</div>
   ${$('obs').value?`<div class="son"><b>OBSERVACIONES:</b> ${$('obs').value}</div>`:''}
+  ${t.desc?`<div class="t-center" style="font-weight:700;margin-top:10px">AHORRASTE $${fmtN(t.desc)}${$('payMethod').value==='Efectivo'?' POR PAGAR EN EFECTIVO':''}</div>${$('ahorroTxt').value?`<div class="t-center" style="font-size:11px">* ${$('ahorroTxt').value}</div>`:''}`:''}
   <div class="thanks">${VTXT[ver].thanks}</div>
   ${VTXT[ver].final1?`<div class="t-center" style="font-weight:700;margin-top:4px">${VTXT[ver].final1}</div>`:''}
   <div class="son" style="text-align:center">${VTXT[ver].final2}</div>
+  <div class="t-center t-mono" style="margin-top:8px">${$('date').value} ${$('time').value||''}:${$('secs')?$('secs').value:'00'}</div>
   <div class="t-code"><div class="bars" id="codeBars"></div></div>`;
  const wmName=esc($('emName').value||'MI NEGOCIO');
  const wm=`<div class="watermark">${`<span>${wmName}</span>`.repeat(6)}</div>`;
  $('ticket').className='ticket '+ver+($('sizeSel').value==='a4'?' a4':'')+(classic?' classic':'');
  $('ticket').style.width=$('sizeSel').value==='ticket58'?'219px':($('sizeSel').value==='a4'?'100%':'302px');
- $('ticket').innerHTML=wm+`<div class="ticket-inner">`+head+`<table><tr><th>CANT</th><th>DESCRIPCIÓN</th><th class="r">P.U.</th><th class="r">IMPORTE</th></tr>${rows}</table>`+foot+`</div>`;
+ $('ticket').innerHTML=wm+`<div class="ticket-inner">`+head+`<table><tr><th>#</th><th>Producto</th><th>Cantidad</th><th class="r">Precio</th><th class="r">Importe</th></tr>${rows}</table>`+foot+`</div>`;
  drawCode();
  persist();
 }
@@ -243,15 +267,15 @@ function drawCode(){const box=$('codeBars');if(!box)return;const code=$('ticketC
   try{JsBarcode(svg,code,{format:'CODE128',displayValue:true,height:44,margin:0,font:'Courier New',fontSize:12})}catch(e){}}
  if(f==='qr'||f==='both'){const q=document.createElement('div');q.className='qrbox';box.appendChild(q);
   try{new QRCode(q,{text:code,width:92,height:92,correctLevel:QRCode.CorrectLevel.M})}catch(e){}}}
-function persist(){const fields=['docType','folio','date','time','ticketCode','design','codeFmt','currency','ivaRate','payMethod','emName','emGiro','emRfc','emTel','emAddr','obs'];
+function persist(){const fields=['docType','folio','date','time','secs','ticketCode','design','codeFmt','emRegimen','emRazon','sucNum','sucName','sucAddr','caja','vendedor','descuento','efectivo','otros','ahorroTxt','currency','ivaRate','payMethod','emName','emGiro','emRfc','emTel','emAddr','obs'];
  const s={items,includeIva:$('includeIva').checked};fields.forEach(f=>{if($(f))s[f]=$(f).value});localStorage.setItem('ta_state',JSON.stringify(s))}
 function nowTime(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
-function restore(){if(!state){items=[{desc:'Producto 1',qty:1,price:0}];$('date').value=new Date().toISOString().slice(0,10);$('time').value=nowTime();$('ticketCode').value=genCode();return}
- Object.keys(state).forEach(k=>{if($(k)&&typeof state[k]==='string')$(k).value=state[k]});$('includeIva').checked=!!state.includeIva;items=state.items&&state.items.length?state.items:[{desc:'',qty:1,price:0}];if(!$('date').value)$('date').value=new Date().toISOString().slice(0,10);if(!$('time').value)$('time').value=nowTime();if(!$('ticketCode').value)$('ticketCode').value=genCode()}
+function restore(){if(!state){items=[{desc:'Producto 1',qty:1,price:0,cod:genProdCode()}];$('date').value=new Date().toISOString().slice(0,10);$('time').value=nowTime();$('secs').value=rndSecs();$('caja').value=rndCaja();$('vendedor').value=rndVendedor();$('ticketCode').value=genCode();return}
+ Object.keys(state).forEach(k=>{if($(k)&&typeof state[k]==='string')$(k).value=state[k]});$('includeIva').checked=!!state.includeIva;items=state.items&&state.items.length?state.items:[{desc:'',qty:1,price:0}];if(!$('date').value)$('date').value=new Date().toISOString().slice(0,10);if(!$('time').value)$('time').value=nowTime();if(!$('ticketCode').value)$('ticketCode').value=genCode();if(!$('caja').value)$('caja').value=rndCaja();if(!$('vendedor').value)$('vendedor').value=rndVendedor();if(!$('secs').value)$('secs').value=rndSecs()}
 document.querySelectorAll('input,select,textarea').forEach(el=>el.addEventListener('input',()=>render(false)));
 $('folio').addEventListener('input',()=>render(false));
-$('addItem').onclick=()=>{items.push({desc:'',qty:1,price:0});render()};
-$('nextFolioBtn').onclick=()=>{$('folio').value=(parseInt($('folio').value)||0)+1;$('ticketCode').value=genCode();$('time').value=nowTime();render(false);toast('Ahora estás en el folio '+pad($('folio').value))};
+$('addItem').onclick=()=>{items.push({desc:'',qty:1,price:0,cod:genProdCode()});render()};
+$('nextFolioBtn').onclick=()=>{$('folio').value=(parseInt($('folio').value)||0)+1;$('ticketCode').value=genCode();$('time').value=nowTime();$('secs').value=rndSecs();$('caja').value=rndCaja();$('vendedor').value=rndVendedor();render(false);toast('Ahora estás en el folio '+pad($('folio').value))};
 $('newCodeBtn').onclick=()=>{$('ticketCode').value=genCode();render(false);toast('Código nuevo generado: '+$('ticketCode').value)};
 $('decDot').onclick=()=>{decimal='.';$('decDot').classList.add('on');$('decComma').classList.remove('on');render(false)};
 $('decComma').onclick=()=>{decimal=',';$('decComma').classList.add('on');$('decDot').classList.remove('on');render(false)};
@@ -266,7 +290,7 @@ $('pdfBtn').onclick=async()=>{toast('Generando PDF…');const el=$('ticket');
   const pdf=new jsPDF({unit:'mm',format:[w,Math.max(h,40)]});pdf.addImage(img,'PNG',0,0,w,h);pdf.save(`ticket-${pad($('folio').value)}-${$('ticketCode').value}.pdf`);toast('¡Listo! Tu PDF se descargó ✅');
  }catch(e){toast('No se pudo generar el PDF, usa Imprimir');window.print()}};
 $('openSaved').onclick=()=>{$('savedList').innerHTML=saved.length?saved.map((s,i)=>`<div class="saved-item" data-i="${i}"><span>${s.desc}</span><b>${fmt(s.price)}</b></div>`).join(''):'<p style="color:var(--mut)">Aún no tienes productos guardados.</p>';
- document.querySelectorAll('.saved-item').forEach(el=>el.onclick=()=>{const s=saved[el.dataset.i];items.push({desc:s.desc,qty:1,price:s.price});document.getElementById('savedModal').style.display='none';render()});
+ document.querySelectorAll('.saved-item').forEach(el=>el.onclick=()=>{const s=saved[el.dataset.i];items.push({desc:s.desc,qty:1,price:s.price,cod:s.cod||genProdCode()});document.getElementById('savedModal').style.display='none';render()});
  $('savedModal').style.display='flex'};
 restore();render();
 </script>
