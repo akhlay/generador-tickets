@@ -10,7 +10,11 @@ Funciones:
 - Folio consecutivo persistente, fecha, moneda por país, separador decimal
 - IVA incluido o no, con desglose automático y total en letra
 - Productos reutilizables guardados en el navegador
-- Diseños Premium y clásico, tamaños Ticket y A4
+- **Código general del ticket irrepetible**: 12 caracteres al azar (ej. `21TXFuT5aQN1`), generado con aleatoriedad segura y sin repetirse en el mismo navegador; botón para generar uno nuevo y código nuevo automático al pasar de folio
+- **Marca de agua leve** con el nombre del negocio capturado, en diagonal sobre todo el ticket
+- Letra tipo máquina de tickets (monoespaciada) y ancho de papel térmico: 80 mm o 58 mm, además de A4
+- **Hora del ticket** junto a la fecha (se precarga con la hora actual y se puede editar)
+- **4 versiones de ticket**: 1 Térmica clásica, 2 Premium, 3 Compacta y 4 Detallada con recuadro
 - Imprimir, descargar PDF y copiar para WhatsApp
 - Sin registro; los datos viven solo en el navegador del usuario
 
