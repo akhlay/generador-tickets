@@ -14,7 +14,10 @@ Funciones:
 - **Marca de agua leve** con el nombre del negocio capturado, en diagonal sobre todo el ticket
 - Letra tipo máquina de tickets (monoespaciada) y ancho de papel térmico: 80 mm o 58 mm, además de A4
 - **Hora del ticket** junto a la fecha (se precarga con la hora actual y se puede editar)
-- **4 versiones de ticket**: 1 Térmica clásica, 2 Premium, 3 Compacta y 4 Detallada con recuadro
+- **4 versiones de ticket con lenguaje propio** (no solo cambia la forma): 1 Térmica clásica («Vuelva pronto», «Total»), 2 Premium («Gracias por su preferencia», «Total a pagar», «su código es la llave de su compra»), 3 Compacta (cierre breve, «Importe total») y 4 Detallada formal («Total general», política de aclaraciones/cambios con el código en 7 días)
+- **El código también va en código de barras (CODE128) y en QR**, a elegir: barras, QR o ambos; ambos leen el mismo código general
+- **Sin datos del cliente**: es ticket al público en general, solo salen los datos del negocio
+- **Dirección del local o tienda**: campo marcado como requerido en los datos del emisor y se imprime bajo el nombre del negocio
 - Imprimir, descargar PDF y copiar para WhatsApp
 - Sin registro; los datos viven solo en el navegador del usuario
 
